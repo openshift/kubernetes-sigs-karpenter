@@ -62,6 +62,7 @@ var _ = Describe("Options", func() {
 		"LOG_ERROR_OUTPUT_PATHS",
 		"BATCH_MAX_DURATION",
 		"BATCH_IDLE_DURATION",
+		"REGISTRATION_TIMEOUT",
 		"PREFERENCE_POLICY",
 		"MIN_VALUES_POLICY",
 		"FEATURE_GATES",
@@ -97,10 +98,18 @@ var _ = Describe("Options", func() {
 	})
 
 	Context("Parse", func() {
+		DescribeTable("should reject non-positive registration timeouts",
+			func(timeout string) {
+				Expect(opts.Parse(fs, "--registration-timeout", timeout)).To(MatchError(ContainSubstring("REGISTRATION_TIMEOUT must be greater than zero")))
+			},
+			Entry("zero", "0s"),
+			Entry("negative", "-1m"),
+		)
 		It("should use the correct default values", func() {
 			err := opts.Parse(fs)
 			Expect(err).To(BeNil())
 			expectOptionsMatch(opts, test.Options(test.OptionsFields{
+				RegistrationTimeout:              lo.ToPtr(15 * time.Minute),
 				ServiceName:                      lo.ToPtr(""),
 				MetricsPort:                      lo.ToPtr(8080),
 				HealthProbePort:                  lo.ToPtr(8081),
@@ -153,12 +162,14 @@ var _ = Describe("Options", func() {
 				"--log-error-output-paths", "/etc/k8s/testerror",
 				"--batch-max-duration", "5s",
 				"--batch-idle-duration", "5s",
+				"--registration-timeout", "30m",
 				"--preference-policy", "Ignore",
 				"--min-values-policy", "BestEffort",
 				"--feature-gates", "ReservedCapacity=false,SpotToSpotConsolidation=true,NodeRepair=true,NodeOverlay=true,StaticCapacity=true",
 			)
 			Expect(err).To(BeNil())
 			expectOptionsMatch(opts, test.Options(test.OptionsFields{
+				RegistrationTimeout:              lo.ToPtr(30 * time.Minute),
 				ServiceName:                      lo.ToPtr("cli"),
 				MetricsPort:                      lo.ToPtr(0),
 				HealthProbePort:                  lo.ToPtr(0),
@@ -207,6 +218,7 @@ var _ = Describe("Options", func() {
 			os.Setenv("LOG_ERROR_OUTPUT_PATHS", "/etc/k8s/testerror")
 			os.Setenv("BATCH_MAX_DURATION", "5s")
 			os.Setenv("BATCH_IDLE_DURATION", "5s")
+			os.Setenv("REGISTRATION_TIMEOUT", "40m")
 			os.Setenv("PREFERENCE_POLICY", "Ignore")
 			os.Setenv("MIN_VALUES_POLICY", "BestEffort")
 			os.Setenv("FEATURE_GATES", "ReservedCapacity=false,SpotToSpotConsolidation=true,NodeRepair=true,NodeOverlay=true,StaticCapacity=true")
@@ -217,6 +229,7 @@ var _ = Describe("Options", func() {
 			err := opts.Parse(fs)
 			Expect(err).To(BeNil())
 			expectOptionsMatch(opts, test.Options(test.OptionsFields{
+				RegistrationTimeout:              lo.ToPtr(40 * time.Minute),
 				ServiceName:                      lo.ToPtr("env"),
 				MetricsPort:                      lo.ToPtr(0),
 				HealthProbePort:                  lo.ToPtr(0),
@@ -260,6 +273,7 @@ var _ = Describe("Options", func() {
 			os.Setenv("LOG_LEVEL", "debug")
 			os.Setenv("BATCH_MAX_DURATION", "5s")
 			os.Setenv("BATCH_IDLE_DURATION", "5s")
+			os.Setenv("REGISTRATION_TIMEOUT", "40m")
 			os.Setenv("PREFERENCE_POLICY", "Ignore")
 			os.Setenv("MIN_VALUES_POLICY", "BestEffort")
 			os.Setenv("FEATURE_GATES", "ReservedCapacity=false,SpotToSpotConsolidation=true,NodeRepair=true,NodeOverlay=true,StaticCapacity=true")
@@ -277,6 +291,7 @@ var _ = Describe("Options", func() {
 			)
 			Expect(err).To(BeNil())
 			expectOptionsMatch(opts, test.Options(test.OptionsFields{
+				RegistrationTimeout:              lo.ToPtr(40 * time.Minute),
 				ServiceName:                      lo.ToPtr("cli"),
 				MetricsPort:                      lo.ToPtr(0),
 				HealthProbePort:                  lo.ToPtr(0),
@@ -398,6 +413,7 @@ func expectOptionsMatch(optsA, optsB *options.Options) {
 	Expect(optsA.LogErrorOutputPaths).To(Equal(optsB.LogErrorOutputPaths))
 	Expect(optsA.BatchMaxDuration).To(Equal(optsB.BatchMaxDuration))
 	Expect(optsA.BatchIdleDuration).To(Equal(optsB.BatchIdleDuration))
+	Expect(optsA.RegistrationTimeout).To(Equal(optsB.RegistrationTimeout))
 	Expect(optsA.PreferencePolicy).To(Equal(optsB.PreferencePolicy))
 	Expect(optsA.MinValuesPolicy).To(Equal(optsB.MinValuesPolicy))
 	Expect(optsA.FeatureGates.ReservedCapacity).To(Equal(optsB.FeatureGates.ReservedCapacity))
