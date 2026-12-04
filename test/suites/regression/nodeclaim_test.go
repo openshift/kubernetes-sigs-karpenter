@@ -198,6 +198,20 @@ var _ = Describe("NodeClaim", func() {
 		})
 		It("should delete a NodeClaim after the registration timeout when the node doesn't register", func() {
 			env.ExpectBlockNodeRegistration()
+			var originalRegistrationTimeout *corev1.EnvVar
+			for _, setting := range env.ExpectSettings() {
+				if setting.Name == "REGISTRATION_TIMEOUT" {
+					originalRegistrationTimeout = setting.DeepCopy()
+				}
+			}
+			DeferCleanup(func() {
+				if originalRegistrationTimeout == nil {
+					env.ExpectSettingsRemoved(corev1.EnvVar{Name: "REGISTRATION_TIMEOUT"})
+				} else {
+					env.ExpectSettingsOverridden(*originalRegistrationTimeout)
+				}
+			})
+			env.ExpectSettingsOverridden(corev1.EnvVar{Name: "REGISTRATION_TIMEOUT", Value: "2m"})
 
 			nodeClaim := test.NodeClaim(v1.NodeClaim{
 				ObjectMeta: test.ObjectMeta(metav1.ObjectMeta{
@@ -226,7 +240,7 @@ var _ = Describe("NodeClaim", func() {
 			// Expect that the nodeClaim is eventually de-provisioned due to the registration timeout
 			Eventually(func(g Gomega) {
 				g.Expect(errors.IsNotFound(env.Client.Get(env.Context, client.ObjectKeyFromObject(nodeClaim), nodeClaim))).To(BeTrue())
-			}).WithTimeout(time.Minute * 17).Should(Succeed())
+			}).WithTimeout(time.Minute * 5).Should(Succeed())
 		})
 		It("should delete a NodeClaim if it references a NodeClass that doesn't exist", func() {
 			nodeClaim := test.NodeClaim(v1.NodeClaim{
