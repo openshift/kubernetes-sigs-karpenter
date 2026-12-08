@@ -109,7 +109,7 @@ var _ = Describe("Options", func() {
 			err := opts.Parse(fs)
 			Expect(err).To(BeNil())
 			expectOptionsMatch(opts, test.Options(test.OptionsFields{
-				RegistrationTimeout:              lo.ToPtr(15 * time.Minute),
+				RegistrationTimeout:              lo.ToPtr(30 * time.Minute),
 				ServiceName:                      lo.ToPtr(""),
 				MetricsPort:                      lo.ToPtr(8080),
 				HealthProbePort:                  lo.ToPtr(8081),
@@ -162,14 +162,14 @@ var _ = Describe("Options", func() {
 				"--log-error-output-paths", "/etc/k8s/testerror",
 				"--batch-max-duration", "5s",
 				"--batch-idle-duration", "5s",
-				"--registration-timeout", "30m",
+				"--registration-timeout", "45m",
 				"--preference-policy", "Ignore",
 				"--min-values-policy", "BestEffort",
 				"--feature-gates", "ReservedCapacity=false,SpotToSpotConsolidation=true,NodeRepair=true,NodeOverlay=true,StaticCapacity=true",
 			)
 			Expect(err).To(BeNil())
 			expectOptionsMatch(opts, test.Options(test.OptionsFields{
-				RegistrationTimeout:              lo.ToPtr(30 * time.Minute),
+				RegistrationTimeout:              lo.ToPtr(45 * time.Minute),
 				ServiceName:                      lo.ToPtr("cli"),
 				MetricsPort:                      lo.ToPtr(0),
 				HealthProbePort:                  lo.ToPtr(0),
