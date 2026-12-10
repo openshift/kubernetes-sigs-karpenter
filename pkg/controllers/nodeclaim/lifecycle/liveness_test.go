@@ -330,7 +330,7 @@ var _ = Describe("Liveness", func() {
 		nodeClaim.Status.Conditions = newConditions
 		ExpectApplied(ctx, env.Client, nodeClaim)
 		// advance the clock to show that the timeout is not based on creation timestamp when considering registration timeout
-		env.Clock.Step(16 * time.Minute)
+		env.Clock.Step(31 * time.Minute)
 		result := ExpectObjectReconciled(ctx, env.Client, nodeClaimController, nodeClaim)
 		Expect(result.RequeueAfter).To(Not(Equal(0 * time.Second)))
 		Expect(result.RequeueAfter > 0*time.Second && result.RequeueAfter < 30*time.Minute).To(BeTrue())
