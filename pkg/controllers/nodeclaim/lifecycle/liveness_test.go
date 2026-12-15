@@ -83,7 +83,7 @@ var _ = Describe("Liveness", func() {
 			nodeClaim = ExpectExists(ctx, env.Client, nodeClaim)
 
 			// If the node hasn't registered in the registration timeframe, then we deprovision the NodeClaim
-			env.Clock.Step(time.Minute * 20)
+			env.Clock.Step(time.Minute * 35)
 			ExpectObjectReconciled(ctx, env.Client, nodeClaimController, nodeClaim)
 			ExpectFinalizersRemoved(ctx, env.Client, nodeClaim)
 			if isManagedNodeClaim {
@@ -124,13 +124,13 @@ var _ = Describe("Liveness", func() {
 		ExpectApplied(ctx, env.Client, node)
 
 		// Node and nodeClaim should still exist
-		env.Clock.Step(time.Minute * 20)
+		env.Clock.Step(time.Minute * 35)
 		ExpectObjectReconciled(ctx, env.Client, nodeClaimController, nodeClaim)
 		ExpectExists(ctx, env.Client, nodeClaim)
 		ExpectExists(ctx, env.Client, node)
 	})
 	It("should use the configured registration timeout", func() {
-		ctx := options.ToContext(ctx, test.Options(test.OptionsFields{RegistrationTimeout: lo.ToPtr(30 * time.Minute)}))
+		ctx := options.ToContext(ctx, test.Options(test.OptionsFields{RegistrationTimeout: lo.ToPtr(60 * time.Minute)}))
 		nodeClaim := test.NodeClaim(v1.NodeClaim{
 			ObjectMeta: metav1.ObjectMeta{
 				Labels: map[string]string{
@@ -155,12 +155,12 @@ var _ = Describe("Liveness", func() {
 		nodeClaim = ExpectExists(ctx, env.Client, nodeClaim)
 
 		// Past the default timeout but within the configured one, the NodeClaim is kept
-		env.Clock.Step(time.Minute * 20)
+		env.Clock.Step(time.Minute * 35)
 		ExpectObjectReconciled(ctx, env.Client, nodeClaimController, nodeClaim)
 		Expect(ExpectExists(ctx, env.Client, nodeClaim).DeletionTimestamp).To(BeNil())
 
 		// Past the configured timeout, the NodeClaim is deleted
-		env.Clock.Step(time.Minute * 11)
+		env.Clock.Step(time.Minute * 26)
 		ExpectObjectReconciled(ctx, env.Client, nodeClaimController, nodeClaim)
 		ExpectFinalizersRemoved(ctx, env.Client, nodeClaim)
 		ExpectNotFound(ctx, env.Client, nodeClaim)
@@ -330,10 +330,10 @@ var _ = Describe("Liveness", func() {
 		nodeClaim.Status.Conditions = newConditions
 		ExpectApplied(ctx, env.Client, nodeClaim)
 		// advance the clock to show that the timeout is not based on creation timestamp when considering registration timeout
-		env.Clock.Step(16 * time.Minute)
+		env.Clock.Step(31 * time.Minute)
 		result := ExpectObjectReconciled(ctx, env.Client, nodeClaimController, nodeClaim)
 		Expect(result.RequeueAfter).To(Not(Equal(0 * time.Second)))
-		Expect(result.RequeueAfter > 0*time.Second && result.RequeueAfter < 15*time.Minute).To(BeTrue())
+		Expect(result.RequeueAfter > 0*time.Second && result.RequeueAfter < 30*time.Minute).To(BeTrue())
 
 		// expect that the nodeclaim was not deleted after the timeout
 		ExpectExists(ctx, env.Client, nodeClaim)
