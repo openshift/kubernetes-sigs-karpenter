@@ -18,7 +18,6 @@ package common
 
 import (
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -32,7 +31,6 @@ import (
 	schedulingv1 "k8s.io/api/scheduling/v1"
 	storagev1 "k8s.io/api/storage/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
-	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/client-go/util/workqueue"
@@ -109,15 +107,6 @@ func (env *Environment) ExpectCleanCluster() {
 	var pods corev1.PodList
 	Expect(env.Client.List(env.Context, &pods)).To(Succeed())
 	for i := range pods.Items {
-		// UPSTREAM: <carry>: ignore any pods that are pending to be scheduled in some openshift-* namespace
-		// This is a workaround for the fact that OpenShift core component pods sometimes start/restart and become pending.
-		// Upstream test setup forces all nodes to either be tainted or unschedulable, preventing these pods from being scheduled.
-		//
-		// Note: this only matters on single node infrastructure (e.g. 1 node with both control-plane and worker node roles)
-		// For regular infrastructure topology, the pods would simply just schedule to the already tainted control plane nodes.
-		if strings.HasPrefix(pods.Items[i].Namespace, "openshift") {
-			continue
-		}
 		Expect(pod.IsProvisionable(&pods.Items[i])).To(BeFalse(),
 			fmt.Sprintf("expected to have no provisionable pods, found %s/%s", pods.Items[i].Namespace, pods.Items[i].Name))
 		Expect(pods.Items[i].Namespace).ToNot(Equal("default"),
@@ -186,13 +175,7 @@ func (env *Environment) CleanupObjects(cleanableObjects ...client.Object) {
 				// This only gets the metadata for the objects since we don't need all the details of the objects
 				metaList := &metav1.PartialObjectMetadataList{}
 				metaList.SetGroupVersionKind(lo.Must(apiutil.GVKForObject(obj, env.Client.Scheme())))
-				err := env.Client.List(env, metaList, client.HasLabels([]string{test.DiscoveryLabel}))
-				if meta.IsNoMatchError(err) {
-					fmt.Printf("WARNING: skipping cleanup for %s because its API is not installed: %v\n",
-						metaList.GroupVersionKind().String(), err)
-					return
-				}
-				g.Expect(err).To(Succeed())
+				g.Expect(env.Client.List(env, metaList, client.HasLabels([]string{test.DiscoveryLabel}))).To(Succeed())
 				// Limit the concurrency of these calls to 50 workers per object so that we try to limit how aggressively we
 				// are deleting so that we avoid getting client-side throttled
 				workqueue.ParallelizeUntil(env, 50, len(metaList.Items), func(i int) {

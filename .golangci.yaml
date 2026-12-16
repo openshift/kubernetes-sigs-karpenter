@@ -3,7 +3,7 @@ run:
   build-tags:
     - test_performance
   tests: true
-  timeout: 15m
+  timeout: 5m
 linters:
   enable:
     - asciicheck
